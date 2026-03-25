@@ -1,0 +1,9 @@
+# Rendered output audio (6+ GB)
+MatlabRenders/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store

@@ -1,0 +1,67 @@
+function DownmixMultichannelToStereo(LPF,Chformat)
+% Function to Downmix 7.1.4.4, 7.1.4, 7.1,TOA, 5OA etc to Stereo
+% LPF 0 or 1 to apply Low Pass Filter to LFE.
+% Chformat : 'SMPTE', 'PT', 'Wwise', 'TOA', '5OA'
+
+
+[fname, pathname] = uigetfile('.wav'); %
+[s, fs] = audioread([pathname fname]);
+outputpname = [cd '/MatlabRenders/'];
+nch = size(s,2);
+
+%% Apply LPF filter to LFE channel
+if(LPF==1)
+    % [bLp, bHp, a] = bandsplittingfilterscoeffs(120,MultiwavSR);
+    % [a,bLp] = ComputeLowPassBiquadCoefficients(48000,120,-15);
+    a = [1.04418278,-1.99975324, 0.955817223]; % Biquad coefficients
+    bLp = [6.16908073e-05, 0.000123381615, 6.16908073e-05]; % Biquad coefficients
+
+    if(strcmp(Chformat,'SMPTE'))
+        s_LFE = filter(bLp, a,s(:,4));
+        s(:,4) = s_LFE;
+    elseif(strcmp(Chformat,'PT'))
+        s_LFE = filter(bLp, a,s(:,8));
+        s(:,8) = s_LFE;
+    elseif(strcmp(Chformat,'Wwise'))
+        s_LFE = filter(bLp, a,s(:,4));
+        s(:,4) = s_LFE;
+    end
+
+        disp('LPF Filter applied');
+
+        lpfstring = 'LFE_LPF';
+
+ else
+        lpfstring = 'LFE_Full';
+ end
+
+    %% Downmix Coeffiecients
+    if(strcmp(Chformat,'SMPTE'))
+        gainL = [1.0, 0.0, 0.707, 1.0, 0.707, 0.0, 0.707, 0.0, 0.707, 0.0, 0.5, 0.0, 0.707, 0.0, 0.5, 0.0];
+        gainR = [0.0, 1.0, 0.707, 1.0, 0.0, 0.707, 0.0, 0.707, 0.0, 0.707, 0.0, 0.5, 0.0, 0.707, 0.0, 0.5];
+    elseif(strcmp(Chformat,'PT'))
+        gainL = [1.0,0.707, 0.0, 0.707, 0.0, 0.707, 0.0, 1.0 , 0.707, 0.0, 0.5, 0.0, 0.707, 0.0, 0.5, 0.0];
+        gainR = [0.0,0.707, 1.0, 0.0, 0.707, 0.0, 0.707, 1.0 , 0.0, 0.707, 0.0, 0.5, 0.0, 0.707, 0.0, 0.5];
+    elseif(strcmp(Chformat,'Wwise'))
+        gainL = [1.0, 0.0, 0.707, 1.0, 0.707, 0.0, 0.707, 0.0, 0.707, 0.0, 0.5, 0.0, 0.707, 0.0, 0.5, 0.0];
+        gainR = [0.0, 1.0, 0.707, 1.0, 0.0, 0.707, 0.0, 0.707, 0.0, 0.707, 0.0, 0.5, 0.0, 0.707, 0.0, 0.5];
+    elseif(strcmp(Chformat,'Ambi'))
+        Downmix_ambicoeff = ambencodecoeff(order, deg2rad(Downmix_SpeakerAngles(:,1)), deg2rad(Downmix_SpeakerAngles(:,2)));
+        DownmixAudio_2p1 = y_Ambi*Downmix_ambicoeff'; 
+        Lout = DownmixAudio_2p1(:,1);
+        Rout = DownmixAudio_2p1(:,2);
+
+    end
+
+
+    gainL = gainL';
+    gainR = gainR';
+
+    %% Apply the downmix coefficients
+    outdownmix = [s*gainL(1:nch) s*gainR(1:nch)];
+
+    %% Write to an Audio File
+    audiowrite([outputpname 'Downmix_' lpfstring '_' Chformat '_' fname] ,outdownmix, fs, 'BitsPerSample', 32);
+
+end
+

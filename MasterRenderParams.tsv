@@ -1,0 +1,11 @@
+GenericSofaFile	"/Users/kaushiksunder/Downloads/cfir_to_normal_sofa_new/HATS_mancrop2_tencent_deltaforce.sofa"
+PersonalizedSofaFile	"/Users/kaushiksunder/Downloads/cfir_to_normal_sofa_new/Marielle_tencent_deltaforce_v2p0_102pt_round2_wet-6dB.sofa"
+AmbisonicsInputFile 	"/Users/kaushiksunder/iCloud Drive (Archive)/Documents/Embody_VR/GroundTruth_GoogleResonance/TOAAudioFiles/3rd-order-ambisonics-clock-test-voice-white-noise.wav"
+MultichannelInputFile 	"/Users/kaushiksunder/iCloud Drive (Archive)/Documents/Embody_VR/GroundTruth_GoogleResonance/TOAAudioFiles/7.1.4_Callouts_Wwise.wav"
+ObjectInputFile	"/Users/kaushiksunder/iCloud Drive (Archive)/Documents/Embody_VR/GroundTruth_GoogleResonance/TOAAudioFiles/CenterCallOut_mono.wav"
+VoicePanningInputFile	"/Users/kaushiksunder/iCloud Drive (Archive)/Documents/Embody_VR/GroundTruth_GoogleResonance/TOAAudioFiles/CenterCallOut_mono.wav"
+Minphase	0
+Ambishelf Filter	1
+Post Compensation FIR Filter	0
+Multichannel File Format	"Wwise"
+ObjectPanningMode	"ComputePositioning"

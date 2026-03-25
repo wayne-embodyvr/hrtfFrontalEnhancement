@@ -1,0 +1,106 @@
+function [diffusionVec, vx] = getDiffusionVector(layoutVec, obj_angle, vx, totalEnergy, cutOff)
+
+[x,y,z] = sphericalToCartesian(obj_angle(:,1), obj_angle(:,2));
+
+summation = 0;
+deficitSummation = 0;
+deficitEnergy = 0;
+
+numSpeakers = length(layoutVec);
+
+if nargin < 7
+    if numSpeakers == 6
+        cutOff = 0.23;
+    else
+        cutOff = 1.1220184543 / numSpeakers;
+    end
+end
+
+diffusionVecLocal = zeros(numSpeakers, 1);
+overflowVec = false(numSpeakers, 1);
+lowerCutoffVec = false(numSpeakers, 1);
+
+for i = 1:numSpeakers
+    % EU distance:
+    distanceFactor = sqrt((x - layoutVec(i,1))^2 + (y - layoutVec(i,2))^2 + (z - layoutVec(i,3))^2);
+    
+    if distanceFactor > 1.4142 % maximum Eu distance to consider 
+        lowerCutoffVec(i) = true;
+    end
+    
+    distanceFactor = snapToZeroOrOne(distanceFactor);
+    
+    if ~lowerCutoffVec(i)
+        if distanceFactor ~= 0
+            distanceFactor = 1 / distanceFactor;
+        else
+            distanceFactor = 40;
+        end
+        
+        summation = summation + distanceFactor;
+        diffusionVecLocal(i) = distanceFactor;
+    end
+end
+
+diffusionVec = zeros(numSpeakers, 1);
+
+for i = 1:numSpeakers
+    if summation ~= 0
+        diffusionVec(i) = diffusionVecLocal(i) / summation;
+    end
+    
+    diffusionVec(i) = diffusionVec(i) * totalEnergy;
+    
+    if diffusionVec(i) >= cutOff
+        deficitEnergy = deficitEnergy + totalEnergy - cutOff;
+        overflowVec(i) = true;
+        diffusionVec(i) = cutOff;
+        deficitSummation = deficitSummation + summation - diffusionVecLocal(i);
+    end
+end
+
+for i = 1:numSpeakers
+    if ~overflowVec(i) && deficitSummation ~= 0
+        diffusionVec(i) = diffusionVecLocal(i) / deficitSummation;
+        diffusionVec(i) = diffusionVec(i) * deficitEnergy;
+        diffusionVec(i) = min(diffusionVec(i), cutOff);
+    end
+    
+    vx(i,1)  = vx + diffusionVec(i,:);
+    
+    if vx(layoutVec(i).index) <= 0.16
+        vx(layoutVec(i).index) = smoothenedVal(vx(layoutVec(i).index));
+    end
+end
+
+end
+
+function [x, y, z] = sphericalToCartesian(azimuth, elevation)
+% Converts spherical coordinates (azimuth, elevation) to cartesian coordinates (x, y, z)
+% Inputs:
+%   azimuth: azimuth angle in degrees
+%   elevation: elevation angle in degrees
+% Outputs:
+%   x, y, z: cartesian coordinates
+
+    degToRad = pi / 180.0;
+    azimuth = azimuth * degToRad;
+    elevation = elevation * degToRad;
+
+    cosElevation = cos(elevation);
+    x = cosElevation * cos(azimuth);
+    y = cosElevation * sin(azimuth);
+    z = sin(elevation);
+end
+
+function snapped = snapToZeroOrOne(value)
+if value < 0.5
+    snapped = 0;
+else
+    snapped = 1;
+end
+end
+
+function smoothed = smoothenedVal(value)
+smoothed = 0.16 + 0.84 * value;
+end

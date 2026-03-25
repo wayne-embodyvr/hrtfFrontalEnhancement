@@ -1,0 +1,7 @@
+# Core requirements
+numpy>=1.20.0
+scipy>=1.7.0
+soundfile>=0.10.0
+
+# SOFA file support
+sofar>=1.0.0

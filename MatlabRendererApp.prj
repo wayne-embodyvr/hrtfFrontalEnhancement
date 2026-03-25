@@ -1,0 +1,90 @@
+<deployment-project plugin="plugin.apptool" plugin-version="1.0">
+  <configuration build-checksum="1181034276" file="/Users/kaushiksunder/iCloud Drive (Archive)/Documents/Embody_VR/GroundTruth_GoogleResonance/MatlabRendererApp_v3.0/MatlabRendererApp.prj" location="/Users/kaushiksunder/iCloud Drive (Archive)/Documents/Embody_VR/GroundTruth_GoogleResonance/MatlabRendererApp_v3.0" name="MatlabRendererApp" target="target.mlapps" target-name="Package App">
+    <param.appname>MatlabRendererApp</param.appname>
+    <param.authnamewatermark>Dr. Kaushik Sunder</param.authnamewatermark>
+    <param.email />
+    <param.company />
+    <param.icon />
+    <param.icons />
+    <param.summary />
+    <param.description />
+    <param.screenshot />
+    <param.version>3.1</param.version>
+    <param.products.name />
+    <param.products.id />
+    <param.products.version />
+    <param.platforms />
+    <param.output>/Users/kaushiksunder/iCloud Drive (Archive)/Documents/Embody_VR/GroundTruth_GoogleResonance</param.output>
+    <param.guid>aaf884ec-d608-44b7-a3c2-ac251f663c92</param.guid>
+    <unset>
+      <param.email />
+      <param.company />
+      <param.icon />
+      <param.icons />
+      <param.summary />
+      <param.description />
+      <param.screenshot />
+      <param.products.name />
+      <param.products.id />
+      <param.products.version />
+      <param.platforms />
+    </unset>
+    <fileset.main>
+      <file>${PROJECT_ROOT}/MatlabRendererApp.mlapp</file>
+    </fileset.main>
+    <fileset.depfun>
+      <file>${PROJECT_ROOT}/CompensationFilter_44k.mat</file>
+      <file>${PROJECT_ROOT}/CompensationFilter_48k.mat</file>
+      <file>${PROJECT_ROOT}/CreateHRIRLRarray_App.m</file>
+      <file>${PROJECT_ROOT}/EmbodyLogo.png</file>
+      <file>${PROJECT_ROOT}/Lebedev26_AmbiAngles.mat</file>
+      <file>${PROJECT_ROOT}/PickHRIRs.m</file>
+      <file>${PROJECT_ROOT}/ambdecodematrix.m</file>
+      <file>${PROJECT_ROOT}/ambencodecoeff.m</file>
+      <file>${PROJECT_ROOT}/ambishelffilter.m</file>
+      <file>${PROJECT_ROOT}/bandsplittingfilterscoeffs.m</file>
+      <file>${PROJECT_ROOT}/getnm.m</file>
+      <file>${PROJECT_ROOT}/nnm.m</file>
+      <file>${PROJECT_ROOT}/pnm.m</file>
+      <file>${PROJECT_ROOT}/sofa-api-mo-1.0.2/API_MO/SOFAappendText.m</file>
+      <file>${PROJECT_ROOT}/sofa-api-mo-1.0.2/API_MO/SOFAarghelper.m</file>
+      <file>${PROJECT_ROOT}/sofa-api-mo-1.0.2/API_MO/SOFAcheckFilename.m</file>
+      <file>${PROJECT_ROOT}/sofa-api-mo-1.0.2/API_MO/SOFAdbPath.m</file>
+      <file>${PROJECT_ROOT}/sofa-api-mo-1.0.2/API_MO/SOFAdbURL.m</file>
+      <file>${PROJECT_ROOT}/sofa-api-mo-1.0.2/API_MO/SOFAdefinitions.m</file>
+      <file>${PROJECT_ROOT}/sofa-api-mo-1.0.2/API_MO/SOFAgetConventions.m</file>
+      <file>${PROJECT_ROOT}/sofa-api-mo-1.0.2/API_MO/SOFAgetVersion.m</file>
+      <file>${PROJECT_ROOT}/sofa-api-mo-1.0.2/API_MO/SOFAload.m</file>
+      <file>${PROJECT_ROOT}/sofa-api-mo-1.0.2/API_MO/SOFAupdateDimensions.m</file>
+      <file>${PROJECT_ROOT}/sofa-api-mo-1.0.2/API_MO/SOFAupgradeConventions.m</file>
+      <file>${PROJECT_ROOT}/sofa-api-mo-1.0.2/API_MO/netcdf/NETCDFload.m</file>
+      <file>${PROJECT_ROOT}/ynm.m</file>
+      <file>/Users/kaushiksunder/iCloud Drive (Archive)/Documents/Embody_VR/GroundTruth_GoogleResonance/shbinauralrendersymmetric_evr.m</file>
+    </fileset.depfun>
+    <fileset.resources />
+    <fileset.package />
+    <build-deliverables>
+      <file location="/Users/kaushiksunder/iCloud Drive (Archive)/Documents/Embody_VR" name="GroundTruth_GoogleResonance" optional="false">/Users/kaushiksunder/iCloud Drive (Archive)/Documents/Embody_VR/GroundTruth_GoogleResonance</file>
+    </build-deliverables>
+    <workflow />
+    <matlab>
+      <root>/Applications/MATLAB_R2022b.app</root>
+      <toolboxes />
+    </matlab>
+    <platform>
+      <unix>true</unix>
+      <mac>true</mac>
+      <windows>false</windows>
+      <win2k>false</win2k>
+      <winxp>false</winxp>
+      <vista>false</vista>
+      <linux>false</linux>
+      <solaris>false</solaris>
+      <osver>11.7.3</osver>
+      <os32>false</os32>
+      <os64>true</os64>
+      <arch>maci64</arch>
+      <matlab>true</matlab>
+    </platform>
+  </configuration>
+</deployment-project>

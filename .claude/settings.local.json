@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls -la /Users/kaushiksunder/Documents/MATLAB/MatlabRendererApp_v4.9/test*)",
+      "Read(//Users/kaushiksunder/Downloads/**)",
+      "Bash(python3 -c \":*)",
+      "Bash(grep -r \"addpath\\\\|import\\\\|load\\\\|mex\\\\|function\\\\|\\\\.m\\\\|\\\\.sofa\" *.m)",
+      "Bash(grep -r \"HRTF_interp_toolbox\\\\|/HRTF\\\\|addpath\" /Users/kaushiksunder/Documents/MATLAB/MatlabRendererApp_v4.9/*.m)",
+      "Bash(du -sh */)",
+      "Bash(find . -maxdepth 1 -name \"*.sofa\" -exec du -sh {})",
+      "Bash(find . -name \"*.sofa\" -exec du -sh {})",
+      "Bash(gh auth:*)",
+      "Bash(ssh -T git@github.com)",
+      "Bash(git credential-osxkeychain:*)",
+      "Bash(git config:*)",
+      "Bash(git init:*)",
+      "Bash(git add:*)"
+    ]
+  }
+}
