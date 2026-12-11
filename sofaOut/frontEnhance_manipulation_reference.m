@@ -9,9 +9,15 @@
 %
 % When FB_both_enhance = 1, the effective exponent and cap are HALVED
 % (g_eff = g/2, cap_eff = max_boost_db/2), and the resulting boost is
-% applied to the front while 1/boost is applied at the back mirror. This
-% splits the dB delta evenly so the total front-vs-back contrast change
-% matches the front-only mode at the same g / max_boost_db settings.
+% applied to the front while 1/boost is applied at the back. This splits
+% the dB delta evenly so the total front-vs-back contrast change matches
+% the front-only mode at the same g / max_boost_db settings.
+%
+% Every rear position is processed independently: its boost is built from
+% the reference diff interpolated at its front mirror direction
+% (180 - az, el), so it does not need a matching front point on the data
+% grid. On a front/back-symmetric grid this gives the same result as
+% pairing each rear point with its exact front partner.
 %
 % Phase is preserved (data's own phase). After enhancement each modified
 % IR is rescaled to its original per-ear energy. The zenith (el = +90)
@@ -100,53 +106,38 @@ for ind = 1:numel(d)
         have_data_hi = true;
     else
         have_data_hi = false;
+        data_hi_diff = [];
         fprintf('%s: (0,0) or (180,0) not found — using reference for all freqs\n', ...
                 d(ind).name);
     end
 
-    %% apply enhancement to frontal positions (and back mirrors if enabled)
-    n_front = 0; n_back = 0;
-    for k = 1:N
-        is_frontal = az_norm(k) >= -90 + tol && az_norm(k) <= 90 - tol;
-        is_zenith  = abs(el_deg(k) - 90) < tol;
+    %% boost-computation settings shared by front and rear positions
+    P = struct('hi_mask', hi_mask, 'HF_cutOff', HF_cutOff, ...
+               'have_data_hi', have_data_hi, 'data_hi_diff', data_hi_diff, ...
+               'g', g, 'max_boost_lin', max_boost_lin, ...
+               'FB_both_enhance', FB_both_enhance, ...
+               'directional_enhancement', directional_enhancement);
 
-        if ~is_frontal || is_zenith
-            % zenith / interaural / back: skip here. back is handled below
-            % via the front-mirror iteration when FB_both_enhance is on.
-            continue;
-        end
+    is_zenith = abs(el_deg - 90) < tol;
+    is_front  = az_norm > -90 + tol & az_norm < 90 - tol & ~is_zenith;
+    is_rear   = abs(az_norm) > 90 + tol & ~is_zenith;
 
-        own_ir     = squeeze(IRs(k, :, :));            % [C x L]
-        fb_diff_ir = squeeze(fb_at_data(k, :, :));     % [C x L]
+    %% interpolate FBdiff IRs at the front mirror direction of each rear position
+    % The mirror (180 - az, el) is generally not on the data grid, so the
+    % reference is evaluated there directly. This covers rear positions
+    % that have no front partner in the data.
+    rear_idx = find(is_rear);
+    if FB_both_enhance && ~isempty(rear_idx)
+        mirror_az_deg = mod(180 - az_deg(rear_idx), 360);       % [0, 360)
+        fb_at_mirror  = interpolateHRTF(fb_IRs, [fb_az_deg, fb_el_deg], ...
+                                        [mirror_az_deg, el_deg(rear_idx)]);
+    end
 
-        % magnitude of interpolated diff IR is the per-bin per-ear boost
-        H_fb = fft(fb_diff_ir, [], 2);
-        mag  = abs(H_fb);
-        if HF_cutOff
-            mag(:, hi_mask) = 1;                                % 0 dB above hi_split_hz
-        elseif have_data_hi
-            mag(:, hi_mask) = data_hi_diff(:, hi_mask);
-        end
+    %% apply enhancement: boost at front positions, 1/boost at rear positions
+    n_front = 0; n_back = 0; n_back_no_partner = 0;
 
-        % cap: when FB_both_enhance, halve both the exponent and the cap so
-        % the total front-vs-back dB delta (front gets +b, back gets -b)
-        % matches front-only at the same g / max_boost_db. Symmetric clip
-        % so the back's 1/boost is bounded at deep ref notches.
-        if FB_both_enhance
-            cap_lin = sqrt(max_boost_lin);                % == 10^((max_boost_db/2)/20)
-            boost   = min(max(mag.^(g/2), 1/cap_lin), cap_lin);
-        else
-            boost   = min(mag.^g, max_boost_lin);
-        end
-
-        % directional taper: scale boost in dB by cos(azi) so front (azi=0)
-        % gets full boost and ±90 gets none. boost^w in linear == w * dB.
-        % Same w applies at the back mirror (since |cos(180-θ)| = |cos(θ)|),
-        % and (1/boost)^w = 1/(boost^w), so we can taper boost once.
-        if directional_enhancement
-            w     = max(cosd(az_norm(k)), 0);
-            boost = boost .^ w;
-        end
+    for k = find(is_front).'
+        boost = computeBoost(squeeze(fb_at_data(k, :, :)), az_norm(k), P);
 
         % log boost for monitored positions
         t_match = find(target_idx == k, 1);
@@ -155,27 +146,35 @@ for ind = 1:numel(d)
         end
 
         % apply boost to data magnitude at front position, keep data phase
-        IRs_new(k, :, :) = applyBoost(own_ir, boost, eps_floor, C, L);
+        IRs_new(k, :, :) = applyBoost(squeeze(IRs(k, :, :)), boost, eps_floor, C, L);
         n_front = n_front + 1;
+    end
 
-        % apply 1/boost (subtraction in dB) at back mirror if available
-        if FB_both_enhance
-            mirror_az_n = mod(180 - az_norm(k) + 180, 360) - 180;
-            back_k = find(abs(az_norm - mirror_az_n) < tol & ...
-                          abs(el_deg  - el_deg(k))  < tol, 1);
-            if ~isempty(back_k)
-                own_ir_back = squeeze(IRs(back_k, :, :));
-                IRs_new(back_k, :, :) = ...
-                    applyBoost(own_ir_back, 1 ./ boost, eps_floor, C, L);
-                n_back = n_back + 1;
-            end
+    if FB_both_enhance
+        for r = 1:numel(rear_idx)
+            k = rear_idx(r);
+            mirror_az_n = mod(180 - az_norm(k) + 180, 360) - 180;   % [-180, 180)
+
+            % same boost the front mirror direction gets (same diff, same
+            % taper weight cos(mirror_az)), applied as 1/boost (-b dB)
+            boost = computeBoost(squeeze(fb_at_mirror(r, :, :)), mirror_az_n, P);
+            IRs_new(k, :, :) = applyBoost(squeeze(IRs(k, :, :)), 1 ./ boost, ...
+                                          eps_floor, C, L);
+            n_back = n_back + 1;
+
+            % diagnostic only: does the data grid have the exact front partner?
+            has_partner = any(is_front & ...
+                abs(mod(az_norm - mirror_az_n + 180, 360) - 180) < tol & ...
+                abs(el_deg - el_deg(k)) < tol);
+            n_back_no_partner = n_back_no_partner + ~has_partner;
         end
     end
 
     n_skip = N - n_front - n_back;
     if FB_both_enhance
-        fprintf('%s: %d front enhanced, %d back de-enhanced, %d unchanged\n', ...
-                d(ind).name, n_front, n_back, n_skip);
+        fprintf(['%s: %d front enhanced, %d back de-enhanced ' ...
+                 '(%d without a front partner on the grid), %d unchanged\n'], ...
+                d(ind).name, n_front, n_back, n_back_no_partner, n_skip);
     else
         fprintf('%s: %d frontal positions enhanced, %d unchanged\n', ...
                 d(ind).name, n_front, n_skip);
@@ -213,6 +212,36 @@ for ind = 1:numel(d)
     %%
     hrtfData.Data.IR = IRs_new;
     SOFAsave([d(ind).folder, '/', d(ind).name], hrtfData);
+end
+
+%% local: per-bin per-ear boost [C x L] from an interpolated diff IR [C x L]
+%  at frontal azimuth az_n (deg, in [-90, 90]). The magnitude of the diff IR
+%  is the boost, before the HF handling, cap and directional taper.
+function boost = computeBoost(fb_diff_ir, az_n, P)
+    mag = abs(fft(fb_diff_ir, [], 2));
+    if P.HF_cutOff
+        mag(:, P.hi_mask) = 1;                              % 0 dB above hi_split_hz
+    elseif P.have_data_hi
+        mag(:, P.hi_mask) = P.data_hi_diff(:, P.hi_mask);
+    end
+
+    % cap: when FB_both_enhance, halve both the exponent and the cap so the
+    % total front-vs-back dB delta (front gets +b, back gets -b) matches
+    % front-only at the same g / max_boost_db. Symmetric clip so the back's
+    % 1/boost is bounded at deep ref notches.
+    if P.FB_both_enhance
+        cap_lin = sqrt(P.max_boost_lin);                    % == 10^((max_boost_db/2)/20)
+        boost   = min(max(mag.^(P.g/2), 1/cap_lin), cap_lin);
+    else
+        boost   = min(mag.^P.g, P.max_boost_lin);
+    end
+
+    % directional taper: scale boost in dB by cos(azi) so front (azi=0) gets
+    % full boost and ±90 gets none. boost^w in linear == w * dB.
+    if P.directional_enhancement
+        w     = max(cosd(az_n), 0);
+        boost = boost .^ w;
+    end
 end
 
 %% local: apply a [C x L] magnitude boost to a [C x L] IR, preserve phase,

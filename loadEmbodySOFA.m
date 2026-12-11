@@ -4,7 +4,7 @@ pyenv(Version="/Users/yw_embody/ctc/demos/.venv/bin/python3");
 pe = pyenv;
 pyCmd = pe.Executable;
 
-PersSofafile = "wayne+reference.sofa";   %hrtf_3V1.sofa  %wayneEmbody`_hrtf.sofa
+PersSofafile = "wayne+le.sofa";    %wayne+reference.sofa hrtf_3V1.sofa  %wayneEmbody`_hrtf.sofa
 [PersfolderPath, Persfilename, fileExtension] = fileparts(fullfile(PersSofafile) );
 
 
