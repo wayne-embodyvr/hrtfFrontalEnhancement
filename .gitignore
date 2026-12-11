@@ -7,3 +7,6 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# Rear-enhancement output variants
+sofaOut/rearEnhance*/
